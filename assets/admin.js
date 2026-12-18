@@ -153,8 +153,27 @@
   // Wiring
   buildForm();
   $('save').onclick = saveEvent;
-  $('signin').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
-    .catch(e => toast('Sign-in failed: ' + e.message));
+  $('create').onclick = async () => {
+    if (!isAdminUser()) return setMsg('Sign in with the admin Google account first.');
+    try {
+      await db.ref('config').set({ title: DEF.title, subtitle: DEF.subtitle, rounds: DEF.rounds, divisions: DEF.divisions });
+      await db.ref('winners').set({});
+      setMsg('Event created.');
+    } catch (e) { setMsg('Could not create the event: ' + e.message); }
+  };
+  $('signin').onclick = async () => {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    try {
+      await auth.signInWithPopup(provider);
+    } catch (e) {
+      // Popup blocked or closed: fall back to a full-page sign-in.
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
+        return auth.signInWithRedirect(provider);
+      }
+      setMsg('Sign-in failed: ' + e.message);
+    }
+  };
+  auth.getRedirectResult().catch(e => setMsg('Sign-in failed: ' + e.message));
   $('signout').onclick = () => auth.signOut();
   $('closeall').onclick = closeVoting;
   $('games').onclick = e => {
@@ -167,7 +186,12 @@
     if (b.dataset.act === 'lead') return closeAndSetLeader(gid);
   };
 
-  db.ref('config').on('value', s => { config = s.val(); seedIfEmpty(); renderAll(); });
+  db.ref('config').on('value', s => {
+    config = s.val();
+    $('create').style.display = config ? 'none' : '';
+    seedIfEmpty();
+    renderAll();
+  });
   db.ref('winners').on('value', s => { winners = s.val() || {}; renderAll(); });
   db.ref('state').on('value', s => { state = s.val() || {}; renderAll(); });
   db.ref('votes').on('value', s => { votes = s.val() || {}; renderAll(); });
