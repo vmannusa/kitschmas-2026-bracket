@@ -3,21 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KITSCHMAS 2026 Bracket</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/app.css?v=2">
+  <title>KITSCHMAS 2026 · Bracket</title>
+  <link rel="stylesheet" href="assets/vote.css?v=3">
 </head>
 <body>
-  <header>
+  <header class="kb-top">
     <h1 id="title">KITSCHMAS 2026</h1>
     <p id="subtitle">24-Movie Holiday Bracket</p>
+    <div id="status" class="kb-status">Loading bracket…</div>
   </header>
-  <div class="bwrap">
-    <div id="canvas" class="canvas"></div>
-  </div>
-  <footer>Scroll sideways to see the full bracket. Updates automatically. Last refreshed <span id="stamp">–</span>.</footer>
-  <script src="assets/bracket.js?v=2"></script>
-  <script src="assets/public.js?v=2"></script>
+
+  <main>
+    <div id="desk" class="kb-desk">
+      <div class="kb-scroll"><div id="canvas" class="kb-canvas"></div></div>
+    </div>
+    <div id="mobile" class="kb-mobile"></div>
+  </main>
+
+  <div id="toast" class="kb-toast"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="assets/firebase-config.js?v=3"></script>
+  <script src="assets/bracket.js?v=3"></script>
+  <script src="assets/public.js?v=3"></script>
 </body>
 </html>

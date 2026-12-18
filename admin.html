@@ -3,54 +3,77 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>KITSCHMAS Admin</title>
-  <link rel="stylesheet" href="assets/app.css">
+  <title>KITSCHMAS 2026 · Admin</title>
+  <link rel="stylesheet" href="assets/vote.css?v=3">
+  <style>
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 8px 14px 60px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 14px 0; }
+    .panel h2 { margin: 0 0 10px; font-size: 17px; color: var(--gold); }
+    label { display: block; font-size: 12px; color: var(--mut); margin: 8px 0 3px; }
+    input, textarea { width: 100%; background: #0b130f; color: var(--txt); border: 1px solid var(--line); border-radius: 7px; padding: 8px; font: inherit; }
+    textarea { min-height: 150px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+    button { background: #22382f; color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; margin: 2px 0; }
+    button.primary { background: var(--green); color: #06140d; border-color: var(--green); font-weight: 700; }
+    button.danger { border-color: var(--red); }
+    button:disabled { opacity: .4; cursor: default; }
+    .gl { font-size: 12px; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; margin: 16px 0 6px; }
+    .game { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #0b130f; }
+    .game .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+    .pick { text-align: left; }
+    .pick.won { background: var(--gold); color: #1a1200; border-color: var(--gold); font-weight: 700; }
+    .pick.lost { opacity: .5; }
+    .row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--mut); }
+    .live { color: var(--green); font-weight: 700; }
+    .msg { min-height: 20px; font-size: 13px; color: var(--mut); margin-top: 8px; }
+  </style>
 </head>
 <body>
-  <div class="admin">
-    <h1 style="color:var(--gold)">KITSCHMAS 2026 — Admin</h1>
-
-    <div class="panel">
-      <h2>Publishing</h2>
-      <p>Edits are saved in this browser as a draft. <b>Publish</b> commits <code>data.json</code> to GitHub, and the public page picks it up within a minute.</p>
-      <div class="row">
-        <div><label>GitHub owner</label><input type="text" id="owner"></div>
-        <div><label>Repo</label><input type="text" id="repo"></div>
-        <div><label>Branch</label><input type="text" id="branch" value="main"></div>
-      </div>
-      <label>GitHub token (fine-grained, Contents: read &amp; write on this repo)</label>
-      <input type="password" id="token" autocomplete="off">
-      <p>
-        <button id="publish">Publish to GitHub</button>
-        <button id="saveDraft" class="ghost">Save draft</button>
-        <button id="loadPublished" class="ghost">Load published</button>
-        <button id="download" class="ghost">Download JSON</button>
-        <label style="display:inline-block"><span class="ghost" style="padding:8px 14px;border-radius:8px;background:#ddd;cursor:pointer">Import JSON</span><input type="file" id="importFile" accept="application/json" style="display:none"></label>
-        <button id="reset" class="danger">Clear all results</button>
-      </p>
-      <div class="status" id="status"></div>
+  <div class="wrap">
+    <div class="kb-top">
+      <h1>KITSCHMAS 2026 · Admin</h1>
+      <p><a href="index.html" style="color: var(--blue)">Open the public bracket</a></p>
     </div>
 
     <div class="panel">
-      <h2>Event</h2>
-      <div class="row">
-        <div><label>Title</label><input type="text" id="title"></div>
-        <div><label>Subtitle</label><input type="text" id="subtitle"></div>
+      <h2>Account</h2>
+      <div class="row2">
+        <span id="who">Checking sign-in…</span>
+        <button id="signin" class="primary">Sign in with Google</button>
+        <button id="signout" style="display: none">Sign out</button>
       </div>
-      <h3>Round times</h3>
+    </div>
+
+    <div class="panel">
+      <h2>Event setup</h2>
+      <div class="grid2">
+        <div><label>Title</label><input id="title"></div>
+        <div><label>Subtitle</label><input id="subtitle"></div>
+      </div>
+      <div class="gl">Rounds</div>
       <div id="rounds"></div>
-      <h3>Divisions &amp; entries</h3>
-      <div id="divisions"></div>
+      <div class="gl">Divisions</div>
+      <div id="divs" class="grid2"></div>
+      <p><button id="save" class="primary">Save event</button></p>
+      <div id="setmsg" class="msg"></div>
     </div>
 
     <div class="panel">
-      <h2>Results</h2>
-      <p>Click a movie to make it the winner. Clicking the winner again clears it. Changing an earlier result clears the later results that depended on it.</p>
+      <h2>Voting and results</h2>
+      <p class="msg">Open voting on a game so phones can vote. Close it to lock votes. Tap a team to set the winner. Changing an earlier winner clears the games that depended on it.</p>
+      <div class="row2"><button id="closeall" class="danger">Close all voting</button></div>
       <div id="games"></div>
     </div>
   </div>
-  <script src="assets/bracket.js"></script>
-  <script src="assets/admin.js"></script>
+
+  <div id="toast" class="kb-toast"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="assets/firebase-config.js?v=3"></script>
+  <script src="assets/bracket.js?v=3"></script>
+  <script src="assets/admin.js?v=3"></script>
 </body>
 </html>
