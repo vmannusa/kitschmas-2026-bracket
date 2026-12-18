@@ -1,52 +1,61 @@
-:root {
-  --bg: #0e1714; --panel: #16231e; --line: #2b4036; --txt: #eef5f0; --mut: #9fb4a8;
-  --gold: #f2c14e; --red: #e4572e; --green: #3fbf7f; --blue: #4aa3ff;
+/* Extra styles for live voting, the phone layout and the admin page.
+   Base look (cards, connectors, champion box, panels, buttons) comes from app.css. */
+
+/* Team rows can be buttons when voting is open: reset the button look */
+button.bteam {
+  background: transparent; color: inherit; border: 0; border-radius: 0;
+  margin: 0; padding: 0 8px; width: 100%; height: 100%; cursor: pointer; text-align: left;
 }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.kb-top { padding: 18px 16px 8px; text-align: center; }
-.kb-top h1 { margin: 0; font-size: clamp(22px, 4vw, 34px); color: var(--gold); letter-spacing: .04em; }
-.kb-top p { margin: 4px 0 0; color: var(--mut); }
-.kb-status { margin: 12px auto 0; max-width: 720px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 15px; text-align: center; }
-.kb-status.live { border-color: var(--green); }
+button.bteam:active { background: #e9f6ee; }
+.bteam i { min-width: 14px; }
+.bteam.tbd span { color: #aaa; font-style: italic; }
+.bteam.lost { opacity: .45; }
+.kb-cnt { font-style: normal; margin-left: auto; flex: none; color: #555; font-size: 12px; }
+.kb-mine { background: #dbeafe; }
+.kb-mine .kb-cnt { color: #1d4ed8; font-weight: bold; }
+.bgame.kb-live { outline: 3px solid var(--green); outline-offset: 1px; }
+.blines path.on { stroke: var(--gold); stroke-width: 3; }
 
-/* Desktop bracket */
-.kb-scroll { overflow-x: auto; padding: 12px; }
-.kb-canvas { position: relative; }
-.kb-canvas svg { position: absolute; left: 0; top: 0; pointer-events: none; }
-.kb-canvas path { fill: none; stroke: var(--line); stroke-width: 2; }
-.kb-canvas path.on { stroke: var(--gold); }
-.kb-head { position: absolute; top: 0; width: 180px; font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: .06em; }
-.kb-div { position: absolute; font-weight: 700; color: var(--gold); font-size: 15px; }
+/* Desktop cards keep the fixed size from the bracket */
+#canvas .bgame { width: 180px; height: 72px; }
+.bgame { display: flex; flex-direction: column; }
+.bgame .bteam { flex: 1; min-height: 0; }
 
-/* Cards (desktop and mobile) */
-.kb-card { position: absolute; width: 180px; height: 72px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.kb-card.kb-live { border-color: var(--green); box-shadow: 0 0 0 2px rgba(63, 191, 127, .25); }
-.kb-team { display: flex; align-items: center; gap: 6px; width: 100%; height: 36px; padding: 0 8px; margin: 0; border: 0; background: transparent; color: var(--txt); font: inherit; font-size: 13px; text-align: left; }
-.kb-team + .kb-team { border-top: 1px solid var(--line); }
-button.kb-team { cursor: pointer; }
-button.kb-team:active { background: #22382f; }
-.kb-seed { width: 16px; flex: none; color: var(--mut); font-size: 11px; }
-.kb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kb-tbd .kb-name { color: var(--mut); font-style: italic; }
-.kb-won { color: var(--gold); font-weight: 700; }
-.kb-lost { opacity: .4; text-decoration: line-through; }
-.kb-mine { background: rgba(74, 163, 255, .18); }
-.kb-count { flex: none; font-size: 12px; color: var(--mut); }
-.kb-mine .kb-count { color: var(--blue); font-weight: 700; }
+/* Voting status line */
+.status-box { margin: 12px auto 0; max-width: 720px; padding: 10px 14px; border-radius: 10px; background: var(--snow); text-align: center; font-size: 1.05rem; box-shadow: 0 6px 20px #0005; }
+.status-box.live { outline: 3px solid var(--green); }
+.status-box strong { color: var(--red); }
 
-/* Mobile list */
-.kb-mobile { display: none; padding: 4px 12px 60px; max-width: 560px; margin: 0 auto; }
-.kb-mobile h2 { font-size: 18px; color: var(--gold); margin: 24px 0 2px; }
-.kb-mobile .kb-time { font-size: 13px; color: var(--mut); margin: 0 0 6px; }
-.kb-mobile h3 { font-size: 13px; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 6px; }
-.kb-mobile .kb-card { position: relative; width: 100%; height: auto; margin-bottom: 10px; }
-.kb-mobile .kb-team { height: 46px; font-size: 15px; }
+/* Phone layout */
+.kb-mobile { display: none; max-width: 560px; margin: 0 auto; padding: 4px 12px 60px; }
+.kb-mobile h2 { color: var(--gold); margin: 26px 0 0; font-size: 1.3rem; text-shadow: 2px 2px 0 var(--red); }
+.kb-mobile .kb-time { color: #eee; margin: 2px 0 6px; font-size: .95rem; }
+.kb-mobile h3 { color: var(--snow); background: var(--green); display: inline-block; margin: 10px 0 6px; padding: 3px 10px; border-radius: 6px; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; }
+.kb-mobile .bgame { position: relative; width: 100%; height: auto; margin-bottom: 10px; }
+.kb-mobile .bteam { height: 46px; font-size: 15px; }
+.kb-mobile button.bteam { height: 46px; }
 
-.kb-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #fff; color: #111; padding: 10px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%; z-index: 10; }
+/* Toast */
+.kb-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #fff; color: #111; padding: 10px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%; z-index: 10; box-shadow: 0 6px 20px #0006; }
 .kb-toast.show { opacity: 1; }
 
 @media (max-width: 760px) {
-  .kb-desk { display: none; }
+  #desk { display: none; }
   .kb-mobile { display: block; }
 }
+
+/* Admin helpers */
+.admin input { width: 100%; padding: 7px 9px; border: 1px solid #aaa; border-radius: 6px; font: inherit; margin-bottom: 4px; }
+.admin .panel { margin-bottom: 18px; }
+.admin .pick { display: block; }
+textarea { width: 100%; min-height: 150px; padding: 7px 9px; border: 1px solid #aaa; border-radius: 6px; font: inherit; }
+.gl { font-size: .8rem; font-weight: bold; color: var(--green); text-transform: uppercase; letter-spacing: .05em; margin: 16px 0 6px; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.adm-game .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+.adm-game .pick { margin: 0; }
+.adm-game .pick small { color: #666; }
+.adm-game .pick.lost { opacity: .5; }
+.adm-game .live { color: var(--green); font-weight: bold; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+.msg { min-height: 1.3em; font-size: .9rem; margin-top: 8px; }

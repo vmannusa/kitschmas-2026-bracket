@@ -121,7 +121,7 @@
       const pick = slot => {
         const t = res[slot];
         const cls = ['pick'];
-        if (res.winner === slot) cls.push('won');
+        if (res.winner === slot) cls.push('on');
         else if (res.winner) cls.push('lost');
         const label = t ? `${t.seed ? t.seed + '. ' : ''}${esc(t.name)}` : 'TBD';
         return `<button class="${cls.join(' ')}" data-g="${g.id}" data-s="${slot}" ${t ? '' : 'disabled'}>` +
@@ -131,9 +131,9 @@
         ? `<button data-act="close" data-g="${g.id}">Close voting</button> ` +
           `<button data-act="lead" data-g="${g.id}">Close and set leader</button>`
         : `<button data-act="open" data-g="${g.id}" ${res.a && res.b ? '' : 'disabled'}>Open voting</button>`;
-      html += `<div class="game"><div class="row2"><strong>${esc(g.div ? divName(g.div) + ' · ' : '')}${esc(g.id)}</strong>` +
+      html += `<div class="adm-game"><div class="acts"><strong>${esc(g.div ? divName(g.div) + ' · ' : '')}${esc(g.id)}</strong>` +
         `${isLive ? '<span class="live">VOTING OPEN</span>' : ''}</div>` +
-        `<div class="teams">${pick('a')}${pick('b')}</div><div class="row2">${acts}</div></div>`;
+        `<div class="teams">${pick('a')}${pick('b')}</div><div class="acts">${acts}</div></div>`;
     }
     $('games').innerHTML = html;
   }

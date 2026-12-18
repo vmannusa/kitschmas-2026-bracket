@@ -4,7 +4,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // Desktop geometry (px)
-  const P = 112, H = 72, CW = 180, COLW = 210, PAD = 12, TOP = 34, LAB = 44, BLOCK = LAB + P + H, GAP = 40;
+  const P = 112, H = 72, CW = 180, COLW = 210, PAD = 12, TOP = 50, LAB = 44, BLOCK = LAB + P + H, GAP = 40;
   // Column per round: left side (cc, classics) 0..2, right side (nost, wild) 8..6, finals in the middle.
   const COL = {
     cc: { playin: 0, sweet16: 1, elite8: 2 },
@@ -25,13 +25,8 @@
     if (g.round === 'final') return 4;
     return COL[g.div][g.round];
   }
-  function roundName(id) {
-    const r = data && data.rounds.find(x => x.id === id);
-    return r ? r.name : id;
-  }
-  function divName(id) {
-    const d = data && data.divisions.find(x => x.id === id);
-    return d ? d.name : id;
+  function roundOf(id) {
+    return data && data.rounds.find(x => x.id === id) || { name: id, time: '' };
   }
   function counts(gid) {
     const c = { a: 0, b: 0 };
@@ -55,27 +50,27 @@
     db.ref(`votes/${gid}/${uid}`).set(slot).catch(e => toast('Vote failed: ' + e.message));
   }
 
+  // One matchup card, used by both the bracket and the phone list.
   function makeCard(g) {
     const r = resolved[g.id];
     const live = state.voting === g.id;
     const c = counts(g.id);
     const mine = myVote(g.id);
     const el = document.createElement('div');
-    el.className = 'kb-card' + (live ? ' kb-live' : '');
+    el.className = 'bgame' + (live ? ' kb-live' : '');
     for (const slot of ['a', 'b']) {
       const team = r[slot];
       const tappable = live && team;
       const row = document.createElement(tappable ? 'button' : 'div');
       if (tappable) row.type = 'button';
-      let cls = 'kb-team';
-      if (!team) cls += ' kb-tbd';
-      else if (r.winner === slot) cls += ' kb-won';
-      else if (r.winner) cls += ' kb-lost';
+      let cls = 'bteam';
+      if (!team) cls += ' tbd';
+      else if (r.winner === slot) cls += ' won';
+      else if (r.winner) cls += ' lost';
       if (mine === slot) cls += ' kb-mine';
       row.className = cls;
-      const count = live && team ? `<span class="kb-count">${c[slot]}${mine === slot ? ' ✓' : ''}</span>` : '';
-      row.innerHTML = `<span class="kb-seed">${team && team.seed ? team.seed : ''}</span>` +
-        `<span class="kb-name">${team ? esc(team.name) : 'TBD'}</span>${count}`;
+      const count = live && team ? `<em class="kb-cnt">${c[slot]}${mine === slot ? ' ✓' : ''}</em>` : '';
+      row.innerHTML = `<i>${team && team.seed ? team.seed : ''}</i><span>${team ? esc(team.name) : 'TBD'}</span>${count}`;
       if (tappable) row.onclick = () => vote(g.id, slot);
       el.appendChild(row);
     }
@@ -94,9 +89,9 @@
     if (live) {
       const label = live.a && live.b ? `${esc(live.a.name)} vs ${esc(live.b.name)}` : 'Waiting for the matchup';
       const mine = myVote(live.id);
-      const you = mine ? ` · You voted for ${esc(live[mine].name)}` : '';
+      const you = mine && live[mine] ? ` · You voted for ${esc(live[mine].name)}` : '';
       el.classList.add('live');
-      el.innerHTML = `<strong>VOTE NOW</strong> · ${esc(roundName(live.round))}<br>${label}${you}`;
+      el.innerHTML = `<strong>VOTE NOW</strong> · ${esc(roundOf(live.round).name.split(' — ')[0])}<br>${label}${you}`;
     } else {
       el.classList.remove('live');
       el.textContent = 'Voting is closed right now. Watch this page for updates.';
@@ -106,7 +101,7 @@
   function renderDesk() {
     const canvas = $('canvas');
     const W = PAD * 2 + COLW * 9;
-    const Ht = TOP + BLOCK * 2 + GAP;
+    const Ht = TOP + BLOCK * 2 + GAP + 40;
     const cy = {};
     for (const g of Bracket.GAMES) {
       if (g.div) {
@@ -126,27 +121,31 @@
 
     // Round headers
     ROUND_BY_COL.forEach((rid, col) => {
+      const rd = roundOf(rid);
       const h = document.createElement('div');
-      h.className = 'kb-head';
+      h.className = 'bhead';
       h.style.left = x(col) + 'px';
-      h.style.top = '6px';
-      h.textContent = roundName(rid).replace(/ — .*$/, '');
+      h.style.width = CW + 'px';
+      h.innerHTML = `<b>${esc(rd.name.split(' — ')[0])}</b><span>${esc(rd.time || '')}</span>`;
       canvas.appendChild(h);
     });
+
     // Division labels
     for (const d of data.divisions) {
       const top = (d.id === 'cc' || d.id === 'nost') ? 0 : BLOCK + GAP;
-      const col = (d.id === 'cc' || d.id === 'classics') ? 0 : 8;
+      const right = d.id === 'nost' || d.id === 'wild';
       const l = document.createElement('div');
-      l.className = 'kb-div';
-      l.style.left = x(col) + 'px';
-      l.style.top = (TOP + top + 8) + 'px';
+      l.className = 'bdiv' + (right ? ' right' : '');
+      l.style.left = x(right ? 8 : 0) + 'px';
+      l.style.width = CW + 'px';
+      l.style.top = (TOP + top + 6) + 'px';
       l.textContent = d.name;
       canvas.appendChild(l);
     }
 
     // Connectors
     const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'blines');
     svg.setAttribute('width', W);
     svg.setAttribute('height', Ht);
     for (const g of Bracket.GAMES) {
@@ -174,6 +173,18 @@
       el.style.top = (cy[g.id] - H / 2) + 'px';
       canvas.appendChild(el);
     }
+
+    // Champion box under the final game
+    const champ = resolved.champ && resolved.champ.champion;
+    if (champ) {
+      const box = document.createElement('div');
+      box.className = 'bchamp';
+      box.style.left = x(4) + 'px';
+      box.style.width = CW + 'px';
+      box.style.top = (cy.champ + H / 2 + 14) + 'px';
+      box.innerHTML = `Champion<strong>${esc(champ.name)}</strong>`;
+      canvas.appendChild(box);
+    }
   }
 
   function renderMobile() {
@@ -181,7 +192,7 @@
     m.innerHTML = '';
     for (const rd of data.rounds) {
       const h = document.createElement('h2');
-      h.textContent = rd.name;
+      h.textContent = rd.name.split(' — ')[0];
       m.appendChild(h);
       if (rd.time) {
         const t = document.createElement('p');
