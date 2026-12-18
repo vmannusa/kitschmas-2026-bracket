@@ -4,20 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KITSCHMAS 2026 · Bracket</title>
+  <link rel="stylesheet" href="assets/app.css?v=3">
   <link rel="stylesheet" href="assets/vote.css?v=3">
 </head>
 <body>
-  <header class="kb-top">
+  <header>
     <h1 id="title">KITSCHMAS 2026</h1>
     <p id="subtitle">24-Movie Holiday Bracket</p>
-    <div id="status" class="kb-status">Loading bracket…</div>
   </header>
 
   <main>
-    <div id="desk" class="kb-desk">
-      <div class="kb-scroll"><div id="canvas" class="kb-canvas"></div></div>
+    <div id="status" class="status-box">Loading bracket…</div>
+    <div id="desk" class="bwrap">
+      <div id="canvas" class="canvas"></div>
     </div>
     <div id="mobile" class="kb-mobile"></div>
+    <p style="text-align:center;color:#fff9;font-size:.85rem">Updates automatically. Phone users: tap a movie to vote when voting is open.</p>
   </main>
 
   <div id="toast" class="kb-toast"></div>
