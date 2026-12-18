@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>KITSCHMAS Admin</title>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <div class="admin">
+    <h1 style="color:var(--gold)">KITSCHMAS 2026 — Admin</h1>
+
+    <div class="panel">
+      <h2>Publishing</h2>
+      <p>Edits are saved in this browser as a draft. <b>Publish</b> commits <code>data.json</code> to GitHub, and the public page picks it up within a minute.</p>
+      <div class="row">
+        <div><label>GitHub owner</label><input type="text" id="owner"></div>
+        <div><label>Repo</label><input type="text" id="repo"></div>
+        <div><label>Branch</label><input type="text" id="branch" value="main"></div>
+      </div>
+      <label>GitHub token (fine-grained, Contents: read &amp; write on this repo)</label>
+      <input type="password" id="token" autocomplete="off">
+      <p>
+        <button id="publish">Publish to GitHub</button>
+        <button id="saveDraft" class="ghost">Save draft</button>
+        <button id="loadPublished" class="ghost">Load published</button>
+        <button id="download" class="ghost">Download JSON</button>
+        <label style="display:inline-block"><span class="ghost" style="padding:8px 14px;border-radius:8px;background:#ddd;cursor:pointer">Import JSON</span><input type="file" id="importFile" accept="application/json" style="display:none"></label>
+        <button id="reset" class="danger">Clear all results</button>
+      </p>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Event</h2>
+      <div class="row">
+        <div><label>Title</label><input type="text" id="title"></div>
+        <div><label>Subtitle</label><input type="text" id="subtitle"></div>
+      </div>
+      <h3>Round times</h3>
+      <div id="rounds"></div>
+      <h3>Divisions &amp; entries</h3>
+      <div id="divisions"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Results</h2>
+      <p>Click a movie to make it the winner. Clicking the winner again clears it. Changing an earlier result clears the later results that depended on it.</p>
+      <div id="games"></div>
+    </div>
+  </div>
+  <script src="assets/bracket.js"></script>
+  <script src="assets/admin.js"></script>
+</body>
+</html>

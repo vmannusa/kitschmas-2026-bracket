@@ -1,0 +1,82 @@
+{
+  "title": "KITSCHMAS 2026",
+  "subtitle": "24-Movie Holiday Bracket",
+  "rounds": [
+    {
+      "id": "playin",
+      "name": "Round 1: Play-In",
+      "time": "7:00 – 7:45 PM"
+    },
+    {
+      "id": "sweet16",
+      "name": "Round 2: Sweet 16",
+      "time": "7:50 – 8:30 PM"
+    },
+    {
+      "id": "elite8",
+      "name": "Round 3: Elite 8 — Division Finals",
+      "time": "8:40 – 9:10 PM"
+    },
+    {
+      "id": "final4",
+      "name": "Round 4: Final Four — Live Vote",
+      "time": "9:30 PM"
+    },
+    {
+      "id": "final",
+      "name": "Round 5: Championship — Secret Ballot",
+      "time": "10:00 PM"
+    }
+  ],
+  "divisions": [
+    {
+      "id": "cc",
+      "name": "Comedy Chaos",
+      "seeds": [
+        "Elf",
+        "National Lampoon's Christmas Vacation",
+        "The Santa Clause",
+        "Four Christmases",
+        "Jingle All the Way",
+        "Scrooged"
+      ]
+    },
+    {
+      "id": "nost",
+      "name": "90s & Nostalgia",
+      "seeds": [
+        "Home Alone",
+        "How the Grinch Stole Christmas (2000)",
+        "A Christmas Story",
+        "The Muppet Christmas Carol",
+        "The Polar Express",
+        "A Charlie Brown Christmas"
+      ]
+    },
+    {
+      "id": "classics",
+      "name": "Classics & Rom-Coms",
+      "seeds": [
+        "Love Actually",
+        "The Holiday",
+        "White Christmas",
+        "It's a Wonderful Life",
+        "The Family Stone",
+        "Miracle on 34th Street"
+      ]
+    },
+    {
+      "id": "wild",
+      "name": "Wildcards & Debates",
+      "seeds": [
+        "Die Hard",
+        "The Nightmare Before Christmas",
+        "Bad Santa",
+        "Gremlins",
+        "Edward Scissorhands",
+        "Office Christmas Party"
+      ]
+    }
+  ],
+  "winners": {}
+}
