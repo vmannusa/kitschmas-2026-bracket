@@ -81,15 +81,46 @@
     catch (e) { toast('Failed: ' + e.message); }
   }
 
-  async function openVoting(gid) {
+  // Games in one round, in bracket order.
+  const roundGames = rid => Bracket.GAMES.filter(g => g.round === rid);
+
+  // Opens voting on every undecided matchup in the round at once.
+  async function openRound(rid) {
     if (!isAdminUser()) return toast('Sign in with the admin account first.');
-    try { await db.ref('state').update({ voting: gid }); }
+    if (!config) return toast('Create the event first.');
+    const r = Bracket.resolve(Bracket.normalize({ ...config, winners }));
+    const games = roundGames(rid);
+    if (games.some(g => !(r[g.id].a && r[g.id].b))) return toast('This round is not ready yet: earlier results are missing.');
+    const open = games.filter(g => !winners[g.id]);
+    if (!open.length) return toast('Every matchup in this round is already decided.');
+    const updates = {};
+    open.forEach(g => { updates['state/open/' + g.id] = true; });
+    try { await db.ref().update(updates); toast('Round open for voting.'); }
     catch (e) { toast('Failed: ' + e.message); }
   }
 
-  async function closeVoting() {
+  // Closes voting on the round and sets each winner from its votes. Ties are left for you to pick.
+  async function closeRound(rid) {
     if (!isAdminUser()) return toast('Sign in with the admin account first.');
-    try { await db.ref('state/voting').set(null); }
+    const open = roundGames(rid).filter(g => state.open && state.open[g.id]);
+    if (!open.length) return toast('This round is not open.');
+    const updates = {};
+    const ties = [];
+    for (const g of open) {
+      const c = counts(g.id);
+      if (c.a === c.b) ties.push(g.id);
+      else updates['winners/' + g.id] = c.a > c.b ? 'a' : 'b';
+      updates['state/open/' + g.id] = null;
+    }
+    try {
+      await db.ref().update(updates);
+      toast(ties.length ? 'Round closed. Tied: ' + ties.join(', ') + '. Pick those winners yourself.' : 'Round closed. Winners set from votes.');
+    } catch (e) { toast('Failed: ' + e.message); }
+  }
+
+  async function closeAllVoting() {
+    if (!isAdminUser()) return toast('Sign in with the admin account first.');
+    try { await db.ref('state/open').set(null); }
     catch (e) { toast('Failed: ' + e.message); }
   }
 
@@ -99,7 +130,7 @@
     if (!confirm('Reset the bracket? This clears all winners and all votes and closes voting.')) return;
     try {
       const snap = await db.ref('votes').once('value');
-      const updates = { winners: null, 'state/voting': null };
+      const updates = { winners: null, 'state/open': null };
       snap.forEach(game => {
         game.forEach(voter => { updates['votes/' + game.key + '/' + voter.key] = null; });
       });
@@ -111,31 +142,26 @@
     }
   }
 
-  async function closeAndSetLeader(gid) {
-    const c = counts(gid);
-    if (c.a === c.b) return toast('It is a tie. Tap the winner yourself.');
-    const slot = c.a > c.b ? 'a' : 'b';
-    if (winners[gid] !== slot) await pickWinner(gid, slot);
-    await closeVoting();
-  }
-
   function renderGames() {
     if (!config) return;
     const data = Bracket.normalize({ ...config, winners });
     const r = Bracket.resolve(data);
-    const live = state && state.voting;
     const divName = id => (data.divisions.find(d => d.id === id) || {}).name || id;
     const roundName = id => (data.rounds.find(x => x.id === id) || {}).name || id;
     let html = '';
     let lastRound = null;
     for (const g of Bracket.GAMES) {
       if (g.round !== lastRound) {
-        html += `<div class="gl">${esc(roundName(g.round))}</div>`;
+        const rid = g.round;
+        const anyOpen = roundGames(rid).some(x => state.open && state.open[x.id]);
+        html += `<div class="gl">${esc(roundName(rid))}</div>` +
+          `<div class="acts"><button data-round="open" data-r="${rid}" ${anyOpen ? 'disabled' : ''}>Open round for voting</button> ` +
+          `<button class="danger" data-round="close" data-r="${rid}" ${anyOpen ? '' : 'disabled'}>Close round and set winners</button></div>`;
         lastRound = g.round;
       }
       const res = r[g.id];
       const c = counts(g.id);
-      const isLive = live === g.id;
+      const isLive = !!(state.open && state.open[g.id]);
       const pick = slot => {
         const t = res[slot];
         const cls = ['pick'];
@@ -145,13 +171,9 @@
         return `<button class="${cls.join(' ')}" data-g="${g.id}" data-s="${slot}" ${t ? '' : 'disabled'}>` +
           `${label}<br><small>${c[slot]} votes</small></button>`;
       };
-      const acts = isLive
-        ? `<button data-act="close" data-g="${g.id}">Close voting</button> ` +
-          `<button data-act="lead" data-g="${g.id}">Close and set leader</button>`
-        : `<button data-act="open" data-g="${g.id}" ${res.a && res.b ? '' : 'disabled'}>Open voting</button>`;
       html += `<div class="adm-game"><div class="acts"><strong>${esc(g.div ? divName(g.div) + ' · ' : '')}${esc(g.id)}</strong>` +
         `${isLive ? '<span class="live">VOTING OPEN</span>' : ''}</div>` +
-        `<div class="teams">${pick('a')}${pick('b')}</div><div class="acts">${acts}</div></div>`;
+        `<div class="teams">${pick('a')}${pick('b')}</div></div>`;
     }
     $('games').innerHTML = html;
   }
@@ -193,16 +215,14 @@
   };
   auth.getRedirectResult().catch(e => setMsg('Sign-in failed: ' + e.message));
   $('signout').onclick = () => auth.signOut();
-  $('closeall').onclick = closeVoting;
+  $('closeall').onclick = closeAllVoting;
   $('reset').onclick = resetBracket;
   $('games').onclick = e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
-    const gid = b.dataset.g;
-    if (b.dataset.s) return pickWinner(gid, b.dataset.s);
-    if (b.dataset.act === 'open') return openVoting(gid);
-    if (b.dataset.act === 'close') return closeVoting();
-    if (b.dataset.act === 'lead') return closeAndSetLeader(gid);
+    if (b.dataset.round === 'open') return openRound(b.dataset.r);
+    if (b.dataset.round === 'close') return closeRound(b.dataset.r);
+    if (b.dataset.s) return pickWinner(b.dataset.g, b.dataset.s);
   };
 
   db.ref('config').on('value', s => {

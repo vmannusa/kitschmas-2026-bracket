@@ -44,16 +44,20 @@
     toast.timer = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
+  // A matchup is votable when the admin has opened its round (state/open/<gameId> = true).
+  function isOpen(gid) { return !!(state.open && state.open[gid]); }
+  function openIds() { return Object.keys(state.open || {}).filter(k => state.open[k]); }
+
   function vote(gid, slot) {
     if (!uid) return toast('Still connecting. Try again in a moment.');
-    if (state.voting !== gid) return toast('Voting is not open for this game.');
+    if (!isOpen(gid)) return toast('Voting is not open for this matchup.');
     db.ref(`votes/${gid}/${uid}`).set(slot).catch(e => toast('Vote failed: ' + e.message));
   }
 
   // One matchup card, used by both the bracket and the phone list.
   function makeCard(g) {
     const r = resolved[g.id];
-    const live = state.voting === g.id;
+    const live = isOpen(g.id);
     const c = counts(g.id);
     const mine = myVote(g.id);
     const el = document.createElement('div');
@@ -85,13 +89,18 @@
       el.innerHTML = `Champion: <strong>${esc(champ.name)}</strong>`;
       return;
     }
-    const live = state.voting && resolved[state.voting] ? resolved[state.voting] : null;
-    if (live) {
-      const label = live.a && live.b ? `${esc(live.a.name)} vs ${esc(live.b.name)}` : 'Waiting for the matchup';
-      const mine = myVote(live.id);
-      const you = mine && live[mine] ? ` · You voted for ${esc(live[mine].name)}` : '';
+    const ids = openIds().filter(id => resolved[id]);
+    if (ids.length) {
+      const first = resolved[ids[0]];
+      const roundLabel = esc(roundOf(first.round).name.split(' — ')[0]);
+      let label;
+      if (ids.length === 1) {
+        label = first.a && first.b ? `${esc(first.a.name)} vs ${esc(first.b.name)}` : 'Waiting for the matchup';
+      } else {
+        label = `${ids.length} matchups open. Tap a movie on the bracket.`;
+      }
       el.classList.add('live');
-      el.innerHTML = `<strong>VOTE NOW</strong> · ${esc(roundOf(live.round).name.split(' — ')[0])}<br>${label}${you}`;
+      el.innerHTML = `<strong>VOTE NOW</strong> · ${roundLabel}<br>${label}`;
     } else {
       el.classList.remove('live');
       el.textContent = 'Voting is closed right now. Watch this page for updates.';
