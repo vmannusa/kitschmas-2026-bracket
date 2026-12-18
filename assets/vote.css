@@ -66,7 +66,7 @@ textarea { width: 100%; min-height: 150px; padding: 7px 9px; border: 1px solid #
 .msg { min-height: 1.3em; font-size: .9rem; margin-top: 8px; }
 
 /* Print: one landscape 8.5x11 page, white background, bracket only */
-.print-btn { display: inline-block; margin: 0 auto 10px; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--snow); font: inherit; cursor: pointer; }
+.print-btn { display: inline-block; margin: 0 auto 10px; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--snow); color: #111; font: inherit; cursor: pointer; }
 .print-row { text-align: center; }
 @page { size: letter landscape; margin: 0.4in; }
 @media print {
