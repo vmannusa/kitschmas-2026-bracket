@@ -105,16 +105,23 @@
     const open = roundGames(rid).filter(g => state.open && state.open[g.id]);
     if (!open.length) return toast('This round is not open.');
     const updates = {};
-    const ties = [];
+    const flipped = [];
     for (const g of open) {
       const c = counts(g.id);
-      if (c.a === c.b) ties.push(g.id);
-      else updates['winners/' + g.id] = c.a > c.b ? 'a' : 'b';
+      let slot;
+      if (c.a === c.b) {
+        // Tie: coin flip between the two teams.
+        slot = Math.random() < 0.5 ? 'a' : 'b';
+        flipped.push(g.id);
+      } else {
+        slot = c.a > c.b ? 'a' : 'b';
+      }
+      updates['winners/' + g.id] = slot;
       updates['state/open/' + g.id] = null;
     }
     try {
       await db.ref().update(updates);
-      toast(ties.length ? 'Round closed. Tied: ' + ties.join(', ') + '. Pick those winners yourself.' : 'Round closed. Winners set from votes.');
+      toast(flipped.length ? 'Round closed. Coin flip for tie: ' + flipped.join(', ') + '.' : 'Round closed. Winners set from votes.');
     } catch (e) { toast('Failed: ' + e.message); }
   }
 
