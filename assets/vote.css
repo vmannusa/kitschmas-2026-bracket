@@ -64,3 +64,22 @@ textarea { width: 100%; min-height: 150px; padding: 7px 9px; border: 1px solid #
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
 .msg { min-height: 1.3em; font-size: .9rem; margin-top: 8px; }
+
+/* Print: one landscape 8.5x11 page, white background, bracket only */
+.print-btn { display: inline-block; margin: 0 auto 10px; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--snow); font: inherit; cursor: pointer; }
+.print-row { text-align: center; }
+@page { size: letter landscape; margin: 0.4in; }
+@media print {
+  html, body { background: #fff !important; background-image: none !important; color: #000; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main > p, .print-row, #status, #toast, #mobile, .kb-mobile { display: none !important; }
+  header { padding: 0 !important; margin: 0 0 4px !important; }
+  header h1 { font-size: 22pt !important; text-shadow: none !important; color: #b00020 !important; }
+  #subtitle { font-size: 11pt !important; color: #000 !important; text-shadow: none !important; }
+  main { padding: 0 !important; margin: 0 !important; }
+  #desk { display: block !important; overflow: visible !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; }
+  #canvas { zoom: 0.5; }
+  .bgame, .bgame * { box-shadow: none !important; }
+  .blines path { stroke: #000 !important; }
+  .blines path.on { stroke: #b8860b !important; }
+}
