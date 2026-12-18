@@ -93,6 +93,24 @@
     catch (e) { toast('Failed: ' + e.message); }
   }
 
+  // Clears every winner, every vote and any open voting game.
+  async function resetBracket() {
+    if (!isAdminUser()) return toast('Sign in with the admin account first.');
+    if (!confirm('Reset the bracket? This clears all winners and all votes and closes voting.')) return;
+    try {
+      const snap = await db.ref('votes').once('value');
+      const updates = { winners: null, 'state/voting': null };
+      snap.forEach(game => {
+        game.forEach(voter => { updates['votes/' + game.key + '/' + voter.key] = null; });
+      });
+      await db.ref().update(updates);
+      setMsg('Bracket reset. Winners and votes are cleared.');
+      toast('Bracket reset.');
+    } catch (e) {
+      setMsg('Reset failed: ' + e.message);
+    }
+  }
+
   async function closeAndSetLeader(gid) {
     const c = counts(gid);
     if (c.a === c.b) return toast('It is a tie. Tap the winner yourself.');
@@ -176,6 +194,7 @@
   auth.getRedirectResult().catch(e => setMsg('Sign-in failed: ' + e.message));
   $('signout').onclick = () => auth.signOut();
   $('closeall').onclick = closeVoting;
+  $('reset').onclick = resetBracket;
   $('games').onclick = e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;

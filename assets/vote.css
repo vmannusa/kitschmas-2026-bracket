@@ -42,6 +42,11 @@ button.bteam:active { background: #e9f6ee; }
 @media (max-width: 760px) {
   #desk { display: none; }
   .kb-mobile { display: block; }
+  /* Keep the voting status visible while scrolling on a phone */
+  #status { position: sticky; top: 0; z-index: 5; margin: 0 8px 8px; font-size: .95rem; }
+  header h1 { font-size: 2.2rem; }
+  .kb-mobile .bteam { min-height: 48px; }
+  .acts button, .adm-game .acts button { padding: 10px 12px; }
 }
 
 /* Admin helpers */
