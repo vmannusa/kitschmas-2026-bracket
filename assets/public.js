@@ -1,118 +1,237 @@
-(async function () {
+// Public bracket: live from Firebase, with voting for the game that is open.
+(function () {
+  const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // Geometry (px)
-  const W = 190, H = 72, G = 36, V = 96, HDR = 74;
-  const STEP = W + G;
-  const colX = c => c * STEP;
-  const CANVAS_W = colX(8) + W;
-  const CANVAS_H = HDR + 4 * V + H + 40;
-
-  // Left half: Comedy Chaos (top) and Classics (bottom) meet at sf1.
-  // Right half: 90s (top) and Wildcards (bottom) meet at sf2.
-  const ORDER = ['cc', 'nost', 'classics', 'wild'];
-  const SPEC = {
-    cc:       { side: 'L', yb: 0,     cols: [0, 1, 2] },
-    nost:     { side: 'R', yb: 0,     cols: [8, 7, 6] },
-    classics: { side: 'L', yb: 3 * V, cols: [0, 1, 2] },
-    wild:     { side: 'R', yb: 3 * V, cols: [8, 7, 6] },
+  // Desktop geometry (px)
+  const P = 112, H = 72, CW = 180, COLW = 210, PAD = 12, TOP = 34, LAB = 44, BLOCK = LAB + P + H, GAP = 40;
+  // Column per round: left side (cc, classics) 0..2, right side (nost, wild) 8..6, finals in the middle.
+  const COL = {
+    cc: { playin: 0, sweet16: 1, elite8: 2 },
+    classics: { playin: 0, sweet16: 1, elite8: 2 },
+    nost: { playin: 8, sweet16: 7, elite8: 6 },
+    wild: { playin: 8, sweet16: 7, elite8: 6 },
   };
+  const ROUND_BY_COL = ['playin', 'sweet16', 'elite8', 'final4', 'final', 'final4', 'elite8', 'sweet16', 'playin'];
+  const NS = 'http://www.w3.org/2000/svg';
 
-  // Card top-left positions for every game (y excludes the header offset HDR).
-  function layout() {
-    const L = {};
-    ORDER.forEach((id, i) => {
-      const s = SPEC[id];
-      const n1 = 2 * i + 1, n2 = 2 * i + 2;
-      [n1, n2].forEach((n, k) => {
-        L['pi' + n] = { x: colX(s.cols[0]), y: s.yb + k * V };
-        L['s' + n] = { x: colX(s.cols[1]), y: s.yb + k * V };
-      });
-      L['f' + (i + 1)] = { x: colX(s.cols[2]), y: s.yb + V / 2 };
-    });
-    L.sf1 = { x: colX(3), y: (L.f1.y + L.f3.y) / 2 };
-    L.sf2 = { x: colX(5), y: (L.f2.y + L.f4.y) / 2 };
-    L.champ = { x: colX(4), y: (L.sf1.y + L.sf2.y) / 2 };
-    return L;
+  const db = firebase.database();
+  const auth = firebase.auth();
+  let config = null, winners = {}, state = {}, votes = {}, uid = null;
+  let data = null, resolved = {};
+
+  function colOf(g) {
+    if (g.round === 'final4') return g.id === 'sf1' ? 3 : 5;
+    if (g.round === 'final') return 4;
+    return COL[g.div][g.round];
+  }
+  function roundName(id) {
+    const r = data && data.rounds.find(x => x.id === id);
+    return r ? r.name : id;
+  }
+  function divName(id) {
+    const d = data && data.divisions.find(x => x.id === id);
+    return d ? d.name : id;
+  }
+  function counts(gid) {
+    const c = { a: 0, b: 0 };
+    const v = votes[gid] || {};
+    for (const k in v) if (v[k] === 'a' || v[k] === 'b') c[v[k]]++;
+    return c;
+  }
+  function myVote(gid) { return uid && votes[gid] ? votes[gid][uid] : null; }
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
-  async function load() {
-    const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-    return Bracket.normalize(await res.json());
+  function vote(gid, slot) {
+    if (!uid) return toast('Still connecting. Try again in a moment.');
+    if (state.voting !== gid) return toast('Voting is not open for this game.');
+    db.ref(`votes/${gid}/${uid}`).set(slot).catch(e => toast('Vote failed: ' + e.message));
   }
 
-  function teamRow(team, slot, game) {
-    if (!team) return '<div class="bteam tbd">TBD</div>';
-    const won = game.winner === slot;
-    const lost = game.winner && !won;
-    const cls = won ? 'won' : lost ? 'lost' : '';
-    const seed = team.seed ? `<i>${team.seed}</i>` : '';
-    return `<div class="bteam ${cls}">${seed}<span>${esc(team.name)}</span></div>`;
+  function makeCard(g) {
+    const r = resolved[g.id];
+    const live = state.voting === g.id;
+    const c = counts(g.id);
+    const mine = myVote(g.id);
+    const el = document.createElement('div');
+    el.className = 'kb-card' + (live ? ' kb-live' : '');
+    for (const slot of ['a', 'b']) {
+      const team = r[slot];
+      const tappable = live && team;
+      const row = document.createElement(tappable ? 'button' : 'div');
+      if (tappable) row.type = 'button';
+      let cls = 'kb-team';
+      if (!team) cls += ' kb-tbd';
+      else if (r.winner === slot) cls += ' kb-won';
+      else if (r.winner) cls += ' kb-lost';
+      if (mine === slot) cls += ' kb-mine';
+      row.className = cls;
+      const count = live && team ? `<span class="kb-count">${c[slot]}${mine === slot ? ' ✓' : ''}</span>` : '';
+      row.innerHTML = `<span class="kb-seed">${team && team.seed ? team.seed : ''}</span>` +
+        `<span class="kb-name">${team ? esc(team.name) : 'TBD'}</span>${count}`;
+      if (tappable) row.onclick = () => vote(g.id, slot);
+      el.appendChild(row);
+    }
+    return el;
   }
 
-  function render(data) {
-    const r = Bracket.resolve(data);
-    const L = layout();
-    document.getElementById('title').textContent = data.title;
-    document.getElementById('subtitle').textContent = data.subtitle;
-    const rounds = Object.fromEntries(data.rounds.map(x => [x.id, x]));
-    let html = '';
+  function renderStatus() {
+    const el = $('status');
+    const champ = resolved.champ && resolved.champ.champion;
+    if (champ) {
+      el.classList.remove('live');
+      el.innerHTML = `Champion: <strong>${esc(champ.name)}</strong>`;
+      return;
+    }
+    const live = state.voting && resolved[state.voting] ? resolved[state.voting] : null;
+    if (live) {
+      const label = live.a && live.b ? `${esc(live.a.name)} vs ${esc(live.b.name)}` : 'Waiting for the matchup';
+      const mine = myVote(live.id);
+      const you = mine ? ` · You voted for ${esc(live[mine].name)}` : '';
+      el.classList.add('live');
+      el.innerHTML = `<strong>VOTE NOW</strong> · ${esc(roundName(live.round))}<br>${label}${you}`;
+    } else {
+      el.classList.remove('live');
+      el.textContent = 'Voting is closed right now. Watch this page for updates.';
+    }
+  }
 
-    // Connector lines (drawn first so cards sit on top)
-    const paths = [];
+  function renderDesk() {
+    const canvas = $('canvas');
+    const W = PAD * 2 + COLW * 9;
+    const Ht = TOP + BLOCK * 2 + GAP;
+    const cy = {};
     for (const g of Bracket.GAMES) {
-      for (const slot of ['a', 'b']) {
-        const ref = g[slot];
+      if (g.div) {
+        const top = (g.div === 'cc' || g.div === 'nost') ? 0 : BLOCK + GAP;
+        const sameRound = Bracket.GAMES.filter(x => x.div === g.div && x.round === g.round);
+        const row = g.round === 'elite8' ? 0.5 : sameRound.findIndex(x => x.id === g.id);
+        cy[g.id] = TOP + top + LAB + H / 2 + row * P;
+      } else {
+        cy[g.id] = (cy[g.a.game] + cy[g.b.game]) / 2;
+      }
+    }
+    const x = col => PAD + col * COLW;
+
+    canvas.innerHTML = '';
+    canvas.style.width = W + 'px';
+    canvas.style.height = Ht + 'px';
+
+    // Round headers
+    ROUND_BY_COL.forEach((rid, col) => {
+      const h = document.createElement('div');
+      h.className = 'kb-head';
+      h.style.left = x(col) + 'px';
+      h.style.top = '6px';
+      h.textContent = roundName(rid).replace(/ — .*$/, '');
+      canvas.appendChild(h);
+    });
+    // Division labels
+    for (const d of data.divisions) {
+      const top = (d.id === 'cc' || d.id === 'nost') ? 0 : BLOCK + GAP;
+      const col = (d.id === 'cc' || d.id === 'classics') ? 0 : 8;
+      const l = document.createElement('div');
+      l.className = 'kb-div';
+      l.style.left = x(col) + 'px';
+      l.style.top = (TOP + top + 8) + 'px';
+      l.textContent = d.name;
+      canvas.appendChild(l);
+    }
+
+    // Connectors
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', W);
+    svg.setAttribute('height', Ht);
+    for (const g of Bracket.GAMES) {
+      for (const ref of [g.a, g.b]) {
         if (!ref.game) continue;
-        const s = L[ref.game], t = L[g.id];
-        const right = s.x < t.x;
-        const sx = right ? s.x + W : s.x;
-        const sy = HDR + s.y + H / 2;
-        const ex = right ? t.x : t.x + W;
-        const ey = HDR + t.y + (slot === 'a' ? H / 4 : (3 * H) / 4);
-        const mx = (sx + ex) / 2;
-        paths.push(`M${sx} ${sy} H${mx} V${ey} H${ex}`);
+        const src = Bracket.gameById[ref.game];
+        const sc = colOf(src), dc = colOf(g);
+        const toLeft = sc > dc;
+        const x1 = toLeft ? x(sc) : x(sc) + CW;
+        const x2 = toLeft ? x(dc) + CW : x(dc);
+        const mx = (x1 + x2) / 2;
+        const y1 = cy[src.id], y2 = cy[g.id];
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', `M${x1} ${y1} H${mx} V${y2} H${x2}`);
+        if (resolved[src.id].winner) p.setAttribute('class', 'on');
+        svg.appendChild(p);
       }
     }
-    html += `<svg class="blines" width="${CANVAS_W}" height="${CANVAS_H}"><path d="${paths.join(' ')}"/></svg>`;
-
-    // Round headers above each column
-    const roundCols = [['playin', [0, 8]], ['sweet16', [1, 7]], ['elite8', [2, 6]], ['final4', [3, 5]], ['final', [4]]];
-    for (const [rid, cols] of roundCols) {
-      for (const c of cols) {
-        const rd = rounds[rid];
-        html += `<div class="bhead" style="left:${colX(c)}px;width:${W}px"><b>${esc(rd.name)}</b><span>${esc(rd.time)}</span></div>`;
-      }
-    }
-
-    // Division labels above each block
-    for (const id of ORDER) {
-      const d = data.divisions.find(x => x.id === id);
-      const s = SPEC[id];
-      html += `<div class="bdiv ${s.side === 'R' ? 'right' : ''}" style="left:${colX(s.cols[0])}px;top:${s.yb + HDR - 24}px;width:${W}px">${esc(d.name)}</div>`;
-    }
+    canvas.appendChild(svg);
 
     // Game cards
     for (const g of Bracket.GAMES) {
-      const rg = r[g.id];
-      const p = L[g.id];
-      html += `<div class="bgame" style="left:${p.x}px;top:${HDR + p.y}px;width:${W}px;height:${H}px">${teamRow(rg.a, 'a', rg)}${teamRow(rg.b, 'b', rg)}</div>`;
+      const el = makeCard(g);
+      el.style.left = x(colOf(g)) + 'px';
+      el.style.top = (cy[g.id] - H / 2) + 'px';
+      canvas.appendChild(el);
     }
-
-    // Champion banner under the final
-    const champ = r.champ.champion;
-    html += `<div class="bchamp" style="left:${L.champ.x}px;top:${HDR + L.champ.y + H + 14}px;width:${W}px">🎄 Champion 🎄<strong>${champ ? esc(champ.name) : 'To be decided'}</strong></div>`;
-
-    const canvas = document.getElementById('canvas');
-    canvas.style.width = CANVAS_W + 'px';
-    canvas.style.height = CANVAS_H + 'px';
-    canvas.innerHTML = html;
-    document.getElementById('stamp').textContent = new Date().toLocaleTimeString();
   }
 
-  async function refresh() {
-    try { render(await load()); } catch (e) { console.error(e); }
+  function renderMobile() {
+    const m = $('mobile');
+    m.innerHTML = '';
+    for (const rd of data.rounds) {
+      const h = document.createElement('h2');
+      h.textContent = rd.name;
+      m.appendChild(h);
+      if (rd.time) {
+        const t = document.createElement('p');
+        t.className = 'kb-time';
+        t.textContent = rd.time;
+        m.appendChild(t);
+      }
+      const finals = rd.id === 'final4' || rd.id === 'final';
+      const groups = finals
+        ? [{ id: null, name: rd.id === 'final4' ? 'Semifinals' : 'Championship' }]
+        : data.divisions;
+      for (const dv of groups) {
+        if (dv.name) {
+          const h3 = document.createElement('h3');
+          h3.textContent = dv.name;
+          m.appendChild(h3);
+        }
+        for (const g of Bracket.GAMES.filter(x => x.round === rd.id && x.div === (dv.id || null))) {
+          m.appendChild(makeCard(g));
+        }
+      }
+    }
   }
-  await refresh();
-  setInterval(refresh, 60000);
+
+  function render() {
+    if (!config) {
+      $('status').textContent = 'Bracket is not set up yet. Check back soon.';
+      return;
+    }
+    data = Bracket.normalize({ ...config, winners });
+    resolved = Bracket.resolve(data);
+    $('title').textContent = data.title;
+    $('subtitle').textContent = data.subtitle;
+    renderStatus();
+    renderDesk();
+    renderMobile();
+  }
+
+  db.ref('config').on('value', s => { config = s.val(); render(); });
+  db.ref('winners').on('value', s => { winners = s.val() || {}; render(); });
+  db.ref('state').on('value', s => { state = s.val() || {}; render(); });
+  db.ref('votes').on('value', s => { votes = s.val() || {}; render(); });
+
+  auth.onAuthStateChanged(u => {
+    if (u) {
+      uid = u.uid;
+      render();
+    } else {
+      uid = null;
+      auth.signInAnonymously().catch(e => toast('Sign-in failed: ' + e.message));
+    }
+  });
 })();
