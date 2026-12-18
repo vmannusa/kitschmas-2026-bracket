@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KITSCHMAS 2026 · Admin</title>
-  <link rel="stylesheet" href="assets/app.css?v=11">
-  <link rel="stylesheet" href="assets/vote.css?v=11">
+  <link rel="stylesheet" href="assets/app.css?v=12">
+  <link rel="stylesheet" href="assets/vote.css?v=12">
 </head>
 <body>
   <header>
@@ -39,7 +39,7 @@
 
     <div class="panel">
       <h2>Voting and results</h2>
-      <p class="msg">Open a whole round so every matchup in it takes votes at once. Close the round to lock votes and set each winner from the vote count (ties need a manual pick). Tap a team to set a winner by hand. Changing an earlier winner clears the games that depended on it.</p>
+      <p class="msg">Open a whole round so every matchup in it takes votes at once. Close the round to lock votes and set each winner from the vote count (a tie is decided by coin flip). Tap a team to set a winner by hand. Changing an earlier winner clears the games that depended on it.</p>
       <div class="acts"><button id="closeall" class="danger">Close all voting</button> <button id="reset" class="danger">Reset bracket (clears winners and votes)</button></div>
       <div id="games"></div>
     </div>
@@ -50,8 +50,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="assets/firebase-config.js?v=11"></script>
-  <script src="assets/bracket.js?v=11"></script>
-  <script src="assets/admin.js?v=11"></script>
+  <script src="assets/firebase-config.js?v=12"></script>
+  <script src="assets/bracket.js?v=12"></script>
+  <script src="assets/admin.js?v=12"></script>
 </body>
 </html>
