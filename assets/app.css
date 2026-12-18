@@ -1,0 +1,116 @@
+:root {
+  --red: #b3122e;
+  --green: #0f6b3a;
+  --gold: #f5c542;
+  --snow: #fff8ec;
+  --ink: #1d1a17;
+  --card: #ffffffee;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% 10%, #ffffff55 0 2px, transparent 3px) 0 0 / 40px 40px,
+    linear-gradient(160deg, var(--green), #0a4a28 60%, #3b0a14);
+  min-height: 100vh;
+}
+header {
+  text-align: center;
+  color: var(--snow);
+  padding: 28px 16px 12px;
+}
+header h1 {
+  font-family: "Mountains of Christmas", "Trebuchet MS", cursive;
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  margin: 0;
+  color: var(--gold);
+  text-shadow: 3px 3px 0 var(--red);
+}
+header p { margin: 4px 0 0; font-size: 1.1rem; }
+nav { text-align: center; margin: 8px 0 0; }
+nav a { color: var(--gold); margin: 0 10px; font-weight: bold; }
+.champ {
+  max-width: 640px;
+  margin: 16px auto;
+  background: var(--gold);
+  border: 4px dashed var(--red);
+  border-radius: 16px;
+  padding: 16px;
+  text-align: center;
+  font-size: 1.4rem;
+}
+.champ strong { font-size: 2rem; color: var(--red); display: block; }
+.round {
+  background: var(--snow);
+  margin: 18px auto;
+  max-width: 1100px;
+  border-radius: 14px;
+  padding: 14px 16px 18px;
+  box-shadow: 0 6px 20px #0006;
+}
+.round h2 { margin: 0 0 2px; color: var(--red); font-size: 1.35rem; }
+.round .time { color: #666; margin-bottom: 10px; font-size: .95rem; }
+.divs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.div h3 { margin: 0 0 6px; color: var(--green); font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; }
+.game {
+  background: var(--card);
+  border: 1px solid #0002;
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+.team {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: .95rem;
+}
+.team .seed { color: #888; font-weight: bold; margin-right: 4px; }
+.team.won { background: #d7f5dc; font-weight: bold; }
+.team.lost { color: #999; text-decoration: line-through; }
+.tbd { color: #aaa; font-style: italic; }
+footer { text-align: center; color: #fff9; padding: 20px; font-size: .9rem; }
+
+/* admin */
+.admin { max-width: 1100px; margin: 0 auto; padding: 16px; color: var(--ink); }
+.panel {
+  background: var(--snow);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 18px;
+  box-shadow: 0 6px 20px #0005;
+}
+.panel h2 { margin-top: 0; color: var(--red); }
+.panel label { display: block; font-weight: bold; margin: 8px 0 2px; font-size: .9rem; }
+input[type=text], input[type=password] {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  font: inherit;
+}
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+button {
+  font: inherit;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+  margin: 4px 4px 4px 0;
+}
+button.danger { background: var(--red); }
+button.ghost { background: #ddd; color: var(--ink); }
+button.pick { background: #fff; color: var(--ink); border: 1px solid #999; text-align: left; width: 100%; margin: 2px 0; }
+button.pick.on { background: var(--gold); border-color: var(--red); font-weight: bold; }
+.status { min-height: 1.3em; font-weight: bold; }
+.status.err { color: var(--red); }
+.status.ok { color: var(--green); }
+.seedrow { display: grid; grid-template-columns: 40px 1fr; gap: 6px; align-items: center; margin: 4px 0; }
+.adm-game { border: 1px solid #0003; border-radius: 10px; padding: 8px; background: #fff; }
+.adm-game small { color: #666; }
